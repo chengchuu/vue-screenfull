@@ -322,9 +322,9 @@ small, reversible changes over broad cleanup unrelated to the request.
 
 The npm publishing workflow is `.github/workflows/publish-npm.yml`. It tests pull requests to main
 and release branches, but publishes only from pushes to `release/v*` branches. It validates the
-version against existing tags and npm before publishing, temporarily scopes the package to
-`@${{ github.repository_owner }}/vue-screenfull`, restores modified files, and creates a version
-tag.
+version against existing tags and npm before publishing with npm trusted publishing, temporarily
+scopes the package to `@${{ github.repository_owner }}/vue-screenfull`, restores modified files,
+and creates a version tag.
 
 - Keep `contents: write` for pushing release tags.
 - Keep `packages: write` for GitHub Packages publishing.

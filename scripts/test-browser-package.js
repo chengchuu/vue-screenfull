@@ -27,8 +27,15 @@ try {
     ["pack", "--json", "--pack-destination", temporaryRoot],
     projectRoot,
   );
-  const [{ filename }] = JSON.parse(packOutput);
-  const archive = path.join(temporaryRoot, filename);
+  const packageMetadata = require(path.join(projectRoot, "package.json"));
+  const packResult = JSON.parse(packOutput);
+  const packManifest = Array.isArray(packResult)
+    ? packResult[0]
+    : packResult[packageMetadata.name];
+  assert.ok(packManifest, `Missing pack metadata for ${packageMetadata.name}`);
+  assert.equal(packManifest.name, packageMetadata.name);
+  assert.equal(packManifest.version, packageMetadata.version);
+  const archive = path.join(temporaryRoot, packManifest.filename);
   run("tar", ["-xzf", archive]);
 
   const consumerRoot = path.join(temporaryRoot, "consumer");
