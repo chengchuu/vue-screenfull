@@ -1,7 +1,10 @@
 /** @jest-environment node */
 const { readFileSync } = require("node:fs");
 const path = require("node:path");
-const { transformApiHtml } = require("../scripts/build-pages");
+const {
+  transformApiHtml,
+  transformPublicHtml,
+} = require("../scripts/build-pages");
 const { attribute } = require("../scripts/validate-seo");
 const { API_URL, SITE_URL } = require("../scripts/site-config");
 
@@ -44,6 +47,36 @@ test("SEO attribute parsing accepts unquoted HTML attributes", () => {
   expect(attribute(html, "button", "class", "theme-toggle")).not.toBeNull();
   expect(attribute(html, "button", "type", "button")).not.toBeNull();
   expect(attribute(html, "button", "id", "install")).not.toBeNull();
+});
+
+test("Pages replaces minified metadata exactly once before page styles", () => {
+  const input = `<html><head><meta charset=utf-8><title>Old</title>
+    <link href=/old rel=canonical><link rel=manifest href=/old>
+    <meta name=description content=old><meta property=og:title content=old>
+    <meta name=theme-color content=#fff><script src=./assets/theme.js></script>
+    <link rel=stylesheet href=./theme.css><script type=application/ld+json>{}</script>
+    <style>body{margin:0}</style></head><body><script src=app.js></script></body></html>`;
+  const config = {
+    title: "Home",
+    description: "Project",
+    url: SITE_URL,
+    assetPrefix: "./",
+  };
+  const html = transformPublicHtml(input, config);
+  for (const token of [
+    "canonical",
+    "manifest.webmanifest",
+    "assets/theme.js",
+    "theme.css",
+    "application/ld+json",
+    "og:title",
+  ]) {
+    expect(html.split(token)).toHaveLength(2);
+  }
+  expect(html).not.toContain("old");
+  expect(html).toContain("<script src=app.js></script>");
+  expect(html.indexOf("assets/theme.js")).toBeLessThan(html.indexOf("<style>"));
+  expect(transformPublicHtml(html, config)).toBe(html);
 });
 
 test("Home and Playground use the stable five-link navigation", () => {

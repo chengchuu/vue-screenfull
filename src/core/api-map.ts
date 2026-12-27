@@ -47,6 +47,7 @@ export function detectFullscreenApi(
   doc: Document,
 ): Readonly<RawFullscreenApi> | null {
   const element = doc.documentElement as unknown as Record<string, unknown>;
+  if (!element) return null;
   const documentRecord = doc as unknown as Record<string, unknown>;
   const match = candidates.find(
     (candidate) =>

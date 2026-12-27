@@ -1,5 +1,6 @@
 const { existsSync, readFileSync, readdirSync, statSync } = require("node:fs");
 const path = require("node:path");
+const { attributes } = require("./html-attributes");
 const {
   API_DESCRIPTION,
   API_TITLE,
@@ -23,18 +24,6 @@ function fail(message) {
 
 function matches(html, expression) {
   return [...html.matchAll(expression)];
-}
-
-function attributes(tag) {
-  return Object.fromEntries(
-    matches(
-      tag,
-      /([:\w-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g,
-    ).map((item) => [
-      item[1].toLowerCase(),
-      item[2] ?? item[3] ?? item[4] ?? "",
-    ]),
-  );
 }
 
 function attribute(html, tag, name, value) {
@@ -72,8 +61,8 @@ function validateHeadingOrder(label, html) {
 function validateJsonLd(label, html, expectedUrl) {
   const blocks = matches(
     html,
-    /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
-  );
+    /<script\b([^>]*)>([\s\S]*?)<\/script>/gi,
+  ).filter((match) => attributes(match[1]).type === "application/ld+json");
   if (blocks.length !== 1) {
     fail(
       `${label}: expected exactly one JSON-LD block, found ${blocks.length}`,
@@ -81,7 +70,7 @@ function validateJsonLd(label, html, expectedUrl) {
     return;
   }
   try {
-    const data = JSON.parse(blocks[0][1]);
+    const data = JSON.parse(blocks[0][2]);
     if (data.url !== expectedUrl)
       fail(`${label}: JSON-LD url must be ${expectedUrl}`);
   } catch (error) {
