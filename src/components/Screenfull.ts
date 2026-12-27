@@ -3,6 +3,7 @@ import {
   type PropType,
   type SlotsType,
   type VNode,
+  watchEffect,
 } from "vue";
 import { useScreenfull } from "../composables/useScreenfull";
 import type {
@@ -42,18 +43,20 @@ export const Screenfull = /*#__PURE__*/ defineComponent({
   }>,
   setup(props, { slots, emit }) {
     const options: ScreenfullOptions = {
-      fallback: props.fallback,
-      fallbackClass: props.fallbackClass,
-      lockScroll: props.lockScroll,
-      restoreFocus: props.restoreFocus,
-      exitOnRouteChange: props.exitOnRouteChange,
-      debug: props.debug,
       onChange: (state) => emit("change", state),
       onEnter: (state) => emit("enter", state),
       onExit: (state) => emit("exit", state),
       onError: (error) => emit("error", error),
       onFallback: (state) => emit("fallback", state),
     };
+    watchEffect(() => {
+      options.fallback = props.fallback;
+      options.fallbackClass = props.fallbackClass;
+      options.lockScroll = props.lockScroll;
+      options.restoreFocus = props.restoreFocus;
+      options.exitOnRouteChange = props.exitOnRouteChange;
+      options.debug = props.debug;
+    });
     const screenfull = useScreenfull(options);
     const bound = {
       ...screenfull,

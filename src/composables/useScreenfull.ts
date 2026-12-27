@@ -7,7 +7,6 @@ import {
   shallowRef,
 } from "vue";
 import { createScreenfullController } from "../core/controller";
-import { makeError } from "../core/errors";
 import { resolveScreenfullTarget } from "../core/target";
 import type {
   ScreenfullChangeListener,
@@ -15,7 +14,6 @@ import type {
   ScreenfullErrorListener,
   ScreenfullOptions,
   ScreenfullRequestOptions,
-  ScreenfullResult,
   ScreenfullStatus,
   ScreenfullTarget,
   UseScreenfullReturn,
@@ -51,43 +49,22 @@ export function useScreenfull(
   controller.on("change", sync);
   controller.on("error", syncError);
 
-  const invalid = (): ScreenfullResult => {
-    const value = makeError(
-      doc ? "INVALID_TARGET" : "NOT_IN_BROWSER",
-      doc
-        ? "The target is not a valid element or selector in this document."
-        : "Fullscreen is unavailable outside a browser document.",
-    );
-    error.value = value;
-    status.value = doc ? "error" : "unsupported";
-    try {
-      options.onError?.(value);
-    } catch (cause) {
-      if (typeof console !== "undefined")
-        console.error("[vue-screenfull] Listener failed.", cause);
-    }
-    return { ok: false, mode: "none", element: null, error: value };
-  };
   const resolve = (target?: ScreenfullTarget) => {
     const value = resolveScreenfullTarget(target, doc);
     targetElement.value = value;
     return value;
   };
-  const request = async (
+  const request = (
     target?: ScreenfullTarget,
     requestOptions?: ScreenfullRequestOptions,
-  ) => {
-    const element = resolve(target);
-    return element ? controller.request(element, requestOptions) : invalid();
-  };
-  const toggle = async (
+  ) => controller.request(resolve(target), requestOptions);
+  const toggle = (
     target?: ScreenfullTarget,
     requestOptions?: ScreenfullRequestOptions,
-  ) => {
-    if (controller.isFullscreen) return controller.exit();
-    const element = resolve(target);
-    return element ? controller.request(element, requestOptions) : invalid();
-  };
+  ) =>
+    controller.isFullscreen
+      ? controller.exit()
+      : request(target, requestOptions);
   const clearError = () => {
     controller.clearError();
     error.value = null;

@@ -11,6 +11,7 @@ const {
 const { createHash } = require("node:crypto");
 const path = require("node:path");
 const { injectManifest } = require("workbox-build");
+const { attributes } = require("./html-attributes");
 const {
   API_DESCRIPTION,
   API_TITLE,
@@ -100,25 +101,31 @@ function transformPublicHtml(html, { title, description, url, assetPrefix }) {
     `<script type="application/ld+json">${publicPageStructuredData(title, description, url)}</script>`,
   ].join("");
 
-  return html
-    .replace(/<title>[\s\S]*?<\/title>/i, "")
-    .replace(/<meta name="description"[^>]*>/i, "")
-    .replace(/<link rel="canonical"[^>]*>/i, "")
-    .replace(/<link rel="icon"[^>]*>/i, "")
-    .replace(/<link rel="manifest"[^>]*>/i, "")
-    .replace(/<meta name="theme-color"[^>]*>/i, "")
-    .replace(
-      /<script\b[^>]*src=["'][^"']*assets\/theme\.js["'][^>]*><\/script>/i,
-      "",
-    )
-    .replace(/<link rel="stylesheet"[^>]*theme\.css[^>]*>/i, "")
-    .replace(/<meta property="og:[^"]+"[^>]*>/gi, "")
-    .replace(/<meta name="twitter:[^"]+"[^>]*>/gi, "")
-    .replace(
-      /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi,
-      "",
-    )
-    .replace("</head>", `${metadata}</head>`);
+  return html.replace(/<head\b[^>]*>[\s\S]*?<\/head>/i, (head) =>
+    head
+      .replace(/<title>[\s\S]*?<\/title>/i, "")
+      .replace(/<(?:meta|link)\b[^>]*>/gi, (tag) => {
+        const { name, property, rel, href } = attributes(tag);
+        if (
+          name === "description" ||
+          name === "theme-color" ||
+          name?.startsWith("twitter:") ||
+          property?.startsWith("og:") ||
+          ["canonical", "manifest", "icon"].includes(rel) ||
+          (rel === "stylesheet" && href === `${assetPrefix}theme.css`)
+        )
+          return "";
+        return tag;
+      })
+      .replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi, (tag, opening) => {
+        const { src, type } = attributes(opening);
+        return src === `${assetPrefix}assets/theme.js` ||
+          type === "application/ld+json"
+          ? ""
+          : tag;
+      })
+      .replace(/<style\b|<\/head>/i, (tag) => metadata + tag),
+  );
 }
 
 function transformApiHtml(html, relativeFile) {

@@ -72,6 +72,33 @@ test("the native install prompt is exposed only after the browser offers it", as
   cleanup();
 });
 
+test("install feedback survives unavailable media queries and a late prompt result", async () => {
+  renderControls();
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: undefined,
+  });
+  const cleanup = initializeInstallExperience(
+    document,
+    window,
+    navigator,
+    "vue-screenfull",
+  );
+  const event = new Event("beforeinstallprompt", { cancelable: true });
+  event.prompt = jest.fn().mockResolvedValue(undefined);
+  event.userChoice = Promise.resolve({ outcome: "accepted" });
+  window.dispatchEvent(event);
+  document.querySelector("[data-pwa-install]").click();
+  window.dispatchEvent(new Event("appinstalled"));
+  await event.userChoice;
+  await Promise.resolve();
+  cleanup();
+  expect(event.prompt).toHaveBeenCalledTimes(1);
+  expect(document.querySelector("[data-pwa-status]").textContent).toBe(
+    "vue-screenfull was installed.",
+  );
+});
+
 test("pages without custom install controls preserve the browser prompt", () => {
   document.body.innerHTML = "<p data-pwa-status></p>";
   installMatchMedia(false);

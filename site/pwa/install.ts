@@ -26,7 +26,12 @@ export function initializeInstallExperience(
   const help = Array.from(
     documentRef.querySelectorAll<HTMLElement>("[data-pwa-install-help]"),
   );
-  const displayMode = windowRef.matchMedia("(display-mode: standalone)");
+  let displayMode: MediaQueryList | null = null;
+  try {
+    displayMode = windowRef.matchMedia("(display-mode: standalone)");
+  } catch {
+    // The install prompt and iOS standalone flag work without media queries.
+  }
   const standaloneOptions = {
     environment: {
       window: windowRef,
@@ -35,6 +40,7 @@ export function initializeInstallExperience(
     },
   };
   let deferredPrompt: BeforeInstallPromptEvent | null = null;
+  let activePrompt: BeforeInstallPromptEvent | null = null;
 
   const hideControls = () => {
     buttons.forEach((button) => {
@@ -48,6 +54,7 @@ export function initializeInstallExperience(
   };
   const showInstalledState = () => {
     deferredPrompt = null;
+    activePrompt = null;
     hideControls();
     help.forEach((element) => (element.hidden = true));
   };
@@ -69,10 +76,12 @@ export function initializeInstallExperience(
     if (!deferredPrompt) return;
     const promptEvent = deferredPrompt;
     deferredPrompt = null;
+    activePrompt = promptEvent;
     buttons.forEach((button) => (button.disabled = true));
     try {
       await promptEvent.prompt();
       const choice = await promptEvent.userChoice;
+      if (activePrompt !== promptEvent) return;
       announcePwaStatus(
         documentRef,
         choice.outcome === "accepted"
@@ -80,12 +89,16 @@ export function initializeInstallExperience(
           : "Installation was dismissed. You can use the browser menu later.",
       );
     } catch {
+      if (activePrompt !== promptEvent) return;
       announcePwaStatus(
         documentRef,
         "The install prompt could not open. Use the browser menu instead.",
       );
     } finally {
-      hideControls();
+      if (activePrompt === promptEvent) {
+        activePrompt = null;
+        if (!deferredPrompt) hideControls();
+      }
     }
   };
   const handleInstalled = () => {
@@ -107,6 +120,7 @@ export function initializeInstallExperience(
   );
 
   return () => {
+    activePrompt = null;
     buttons.forEach((button) =>
       button.removeEventListener("click", handleInstall),
     );
