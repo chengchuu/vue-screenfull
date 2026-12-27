@@ -42,16 +42,13 @@ export function normalizeError(
   if (lower.includes("activation") || lower.includes("gesture")) {
     code = "USER_ACTIVATION_REQUIRED";
   } else if (
+    lower.includes("notallowederror") ||
     lower.includes("permission") ||
     lower.includes("denied") ||
     lower.includes("security")
   ) {
-    let embedded: boolean;
-    try {
-      embedded = Boolean(doc?.defaultView?.frameElement);
-    } catch {
-      embedded = true;
-    }
+    const view = doc?.defaultView;
+    const embedded = view && view.top !== view;
     code = embedded ? "IFRAME_PERMISSION_REQUIRED" : "PERMISSION_DENIED";
   }
   return makeError(code, `Fullscreen ${operation} failed: ${text}`, cause);

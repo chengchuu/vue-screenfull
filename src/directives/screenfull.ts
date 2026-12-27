@@ -32,7 +32,9 @@ export const vScreenfull = {
     element: HTMLElement,
     binding: DirectiveBinding<ScreenfullDirectiveValue>,
   ) {
-    const controller = createScreenfullController();
+    const controller = createScreenfullController({
+      document: element.ownerDocument,
+    });
     const state: DirectiveState = {
       controller,
       binding,
